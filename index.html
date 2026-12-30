@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Camera Overlay</title>
+<meta name="description" content="Ota uusi kuva täsmälleen samasta kulmasta kuin vanha.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121314">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Camera Overlay">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main id="cam">
+  <div id="stage">
+    <div id="frame">
+      <video id="video" playsinline muted autoplay></video>
+      <canvas id="old"></canvas>
+      <canvas id="edges"></canvas>
+      <div id="flash"></div>
+    </div>
+    <select id="lens" aria-label="Kameran linssi" hidden></select>
+    <div id="hint" role="status" hidden></div>
+    <button id="reset" hidden>Palauta kohdalleen</button>
+    <div id="error" hidden>
+      <p id="errorText"></p>
+      <button id="retry">Yritä uudelleen</button>
+    </div>
+  </div>
+
+  <div id="panel">
+    <div id="modes" role="group" aria-label="Vanhan kuvan näyttötapa">
+      <button data-mode="photo" aria-pressed="true">Kuva</button>
+      <button data-mode="edges" aria-pressed="false">Ääriviivat</button>
+      <button data-mode="blink" aria-pressed="false">Vuorottelu</button>
+    </div>
+    <label class="row"><span>Vanha kuva</span>
+      <input id="opacity" type="range" min="0" max="100" value="50"><output id="opacityOut"></output></label>
+    <label class="row"><span>Zoom</span>
+      <input id="zoom" type="range" min="1" max="5" step="0.05" value="1"><output id="zoomOut"></output></label>
+    <div id="actions">
+      <button id="change" class="side"><canvas id="thumb" width="88" height="88"></canvas><span>Vaihda</span></button>
+      <button id="shutter" aria-label="Ota kuva"></button>
+      <button id="adjust" class="side" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>
+        <span>Siirrä</span></button>
+    </div>
+  </div>
+</main>
+
+<section id="start">
+  <svg id="scene" viewBox="0 0 400 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <g id="view">
+        <path class="sky" d="M0 0h400v360H0z"/>
+        <circle class="sun" cx="318" cy="74" r="30"/>
+        <path class="far" d="M0 190C60 150 110 168 160 178S270 130 400 172V360H0z"/>
+        <path class="near" d="M0 236c90-26 180-14 250-4s110 2 150-8v136H0z"/>
+        <path class="wall" d="M120 160h160v96H120z"/>
+        <path class="shade" d="M232 160h48v96h-48z"/>
+        <path class="roof" d="M104 164l38-54h116l38 54z"/>
+        <path class="roof" d="M226 88h20v34h-20z"/>
+        <path class="glass" d="M138 184h28v30h-28zM184 184h28v30h-28zM244 200h24v56h-24z"/>
+        <path class="path" d="M246 256h22c6 40 34 70 70 104H214c26-36 34-64 32-104z"/>
+      </g>
+      <clipPath id="l"><path d="M0 0h200v360H0z"/></clipPath>
+      <clipPath id="r"><path d="M200 0h200v360H200z"/></clipPath>
+    </defs>
+    <g class="then" clip-path="url(#l)"><use href="#view"/>
+      <path class="near2" d="M58 252v-58M58 194c-16-4-16-26 0-34 16 8 16 30 0 34z"/></g>
+    <g class="now" clip-path="url(#r)"><use href="#view"/>
+      <path class="tree" d="M340 268v-80"/><ellipse class="leaf" cx="342" cy="156" rx="42" ry="52"/></g>
+    <path d="M200 0v360" stroke="#fff" stroke-width="3"/>
+    <path d="M24 60V32h28M376 60V32h-28M24 300v28h28M376 300v28h-28" fill="none" stroke="#fff" stroke-width="4"/>
+  </svg>
+  <div id="intro">
+    <h1>Camera Overlay</h1>
+    <p>Valitse vanha kuva. Näet sen läpikuultavana kameran päällä ja voit ottaa uuden kuvan samasta suunnasta.</p>
+    <button id="pick" class="primary">Valitse vanha kuva</button>
+    <p id="install" class="small" hidden>Asenna sovellukseksi Safarissa: Jaa-painike ja Lisää Koti-valikkoon.</p>
+    <p class="small">Kuvat pysyvät puhelimessasi.</p>
+  </div>
+</section>
+
+<section id="review" hidden>
+  <div id="cmpStage"><div id="cmp"><canvas id="newC"></canvas><canvas id="oldC"></canvas><i id="line"></i></div></div>
+  <div id="cmpPanel">
+    <label class="row"><span>Uusi</span><input id="wipe" type="range" min="0" max="100" value="50" aria-label="Vertaa vanhaa ja uutta"><span class="end">Vanha</span></label>
+    <p id="size" class="small"></p>
+    <button id="save" class="primary">Tallenna uusi kuva</button>
+    <div class="pair"><button id="saveCmp">Tallenna vertailu</button><button id="back">Hylkää</button></div>
+  </div>
+</section>
+
+<input id="file" type="file" accept="image/*" hidden>
+<script src="app.js"></script>
+</body>
+</html>

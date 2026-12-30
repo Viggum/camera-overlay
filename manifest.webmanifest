@@ -1,0 +1,16 @@
+{
+  "name": "Camera Overlay",
+  "short_name": "Camera Overlay",
+  "description": "Ota uusi kuva samasta kulmasta kuin vanha.",
+  "lang": "fi",
+  "id": "/camera-overlay/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#121314",
+  "theme_color": "#121314",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
