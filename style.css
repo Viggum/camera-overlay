@@ -21,7 +21,10 @@ main, #review { position: fixed; inset: 0; display: flex; flex-direction: column
 #flash.on { animation: flash .3s; }
 @keyframes flash { from { opacity: .9 } to { opacity: 0 } }
 #lens { position: absolute; top: 10px; left: 10px; max-width: 60%; background: rgb(18 19 20 / .75); font-size: 16px; }
-#hint { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 90%; text-align: center; padding: 8px 14px; border-radius: 12px; background: rgb(18 19 20 / .8); font-size: 15px; pointer-events: none; }
+#lenses { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; padding: 4px; border-radius: 26px; background: rgb(18 19 20 / .6); }
+#lenses button { min-width: 48px; height: 44px; padding: 0 10px; border-radius: 22px; background: none; font-size: 15px; }
+#lenses [aria-pressed=true] { background: var(--ink); color: #121314; font-weight: 650; }
+#hint { position: absolute; bottom: 72px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 90%; text-align: center; padding: 8px 14px; border-radius: 12px; background: rgb(18 19 20 / .8); font-size: 15px; pointer-events: none; }
 #reset { position: absolute; top: 10px; right: 10px; background: rgb(18 19 20 / .75); font-size: 15px; }
 #error { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; background: var(--bg); }
 #error p { max-width: 34ch; margin: 0; }

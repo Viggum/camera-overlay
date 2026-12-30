@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const video = $('video'), frame = $('frame'), oldC = $('old'), edgeC = $('edges');
 const WANT = { width: { ideal: 4032 }, height: { ideal: 3024 } };
 
-let stream = null, deviceId = null, starting = false;
+let stream = null, deviceId = null, lens = 'wide', starting = false;
 let hasRef = false, aspect = 3 / 4;
 let mode = 'photo', opacity = { photo: 50, edges: 100 }, zoom = 1, adjusting = false, blinkOn = true;
 let pose = { x: 0, y: 0, s: 1, r: 0 };       // siirto kehyksen osuuksina, mittakaava, kierto
@@ -29,7 +29,7 @@ async function get(key) {
 let saveTimer;
 function remember() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => put('state', { mode, opacity, zoom, pose }), 300);
+  saveTimer = setTimeout(() => put('state', { mode, opacity, zoom, pose, lens, deviceId }), 300);
 }
 
 /* ---------- Kamera ---------- */
@@ -38,6 +38,14 @@ const ERRORS = {
   NotFoundError: 'Kameraa ei löytynyt.',
   NotReadableError: 'Kamera on toisen sovelluksen käytössä. Sulje se ja yritä uudelleen.',
 };
+/* Vain kiinteät linssit: iPhonen yhdistelmäkamerat (Triple, Dual) voivat vaihtaa linssiä kesken
+   kohdistuksen, jolloin perspektiivi hyppää. */
+const LENSES = [
+  ['ultra', '0,5×', 'Ultralaajakulma', /^back ultra wide camera$/i],
+  ['wide', '1×', 'Peruslinssi', /^back camera$/i],
+  ['tele', 'Tele', 'Teleobjektiivi', /^back telephoto camera$/i],
+  ['front', 'Etu', 'Etukamera', /^front camera$/i],
+];
 function stopCamera() {
   stream?.getTracks().forEach(t => t.stop());
   stream = null;
@@ -49,11 +57,28 @@ async function startCamera() {
   stopCamera();
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('Kamera toimii vain https-osoitteessa.');
-    const pick = deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: 'environment' } };
-    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { ...pick, ...WANT } });
+    try {
+      stream = await openStream(deviceId);
+    } catch (e) {
+      if (!deviceId || !['OverconstrainedError', 'NotFoundError'].includes(e.name)) throw e;
+      deviceId = null;                       // muistettu linssi ei enää kelpaa
+      stream = await openStream(null);
+    }
+    const better = await listLenses();
+    if (better) {                            // linssien nimet selviävät vasta kameraluvan jälkeen
+      stopCamera();
+      try {
+        stream = await openStream(better);
+        deviceId = better;
+        remember();
+      } catch {                              // linssi ei aukea: jatketaan oletuskameralla
+        stream = await openStream(deviceId = null);
+        $('lenses').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', false));
+        lens = null;
+      }
+    }
     video.srcObject = stream;
     await video.play().catch(() => {});
-    await listLenses();
     navigator.wakeLock?.request('screen').catch(() => {});
   } catch (e) {
     $('errorText').textContent = ERRORS[e.name] || 'Kamera ei käynnistynyt. ' + (e.message || '');
@@ -62,13 +87,40 @@ async function startCamera() {
   starting = false;
   if (document.hidden) stopCamera();
 }
+const openStream = id => navigator.mediaDevices.getUserMedia({
+  audio: false,
+  video: { ...(id ? { deviceId: { exact: id } } : { facingMode: { ideal: 'environment' } }), ...WANT },
+});
+/* Näyttää linssit ja palauttaa valitun linssin laitetunnuksen, jos käynnissä on jokin muu */
 async function listLenses() {
   const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
   const now = stream.getVideoTracks()[0].getSettings().deviceId;
+  const known = LENSES.map(l => [...l, cams.find(d => l[3].test(d.label))]).filter(l => l[4]);
+  const wide = known.find(l => l[0] === 'wide');
+  $('lenses').hidden = !wide || known.length < 2;
+  if (wide) {
+    $('lens').hidden = true;
+    const chosen = known.find(l => l[0] === lens) || wide;
+    lens = chosen[0];
+    $('lenses').replaceChildren(...known.map(([key, text, name, , cam]) => {
+      const b = document.createElement('button');
+      b.textContent = text;
+      b.setAttribute('aria-label', name);
+      b.setAttribute('aria-pressed', key === lens);
+      b.onclick = () => {
+        if (key === lens || starting) return;
+        lens = key; deviceId = cam.deviceId; zoom = 1;
+        render(); remember(); startCamera();
+      };
+      return b;
+    }));
+    return chosen[4].deviceId === now ? null : chosen[4].deviceId;
+  }
   $('lens').replaceChildren(...cams.map((d, i) => new Option(d.label || 'Kamera ' + (i + 1), d.deviceId, false, d.deviceId === now)));
-  $('lens').hidden = cams.length < 2;
+  $('lens').hidden = cams.length < 2;       // muut laitteet: tavallinen valikko
+  return null;
 }
-$('lens').onchange = e => { deviceId = e.target.value; startCamera(); };
+$('lens').onchange = e => { deviceId = e.target.value; remember(); startCamera(); };
 $('retry').onclick = () => { deviceId = null; startCamera(); };
 const cameraWanted = () => hasRef && $('start').hidden && $('review').hidden;
 document.addEventListener('visibilitychange', () => {
@@ -320,7 +372,7 @@ $('back').onclick = () => { shot = null; openCamera(); };
   $('install').hidden = !!standalone;
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   const [ref, state] = await Promise.all([get('ref'), get('state')]);
-  if (state) ({ mode, opacity, zoom, pose } = { mode, opacity, zoom, pose, ...state });
+  if (state) ({ mode, opacity, zoom, pose, lens, deviceId } = { mode, opacity, zoom, pose, lens, deviceId, ...state });
   if (ref && !hasRef) {
     try { await loadRef(new Blob([ref], { type: 'image/jpeg' })); openCamera(); } catch {}
   }
