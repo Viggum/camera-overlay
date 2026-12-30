@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const video = $('video'), frame = $('frame'), oldC = $('old'), edgeC = $('edges');
 const WANT = { width: { ideal: 4032 }, height: { ideal: 3024 } };
 
-let stream = null, deviceId = null, lens = 'wide', starting = false;
+let stream = null, deviceId = null, lens = 'wide';
 let hasRef = false, aspect = 3 / 4;
 let mode = 'photo', opacity = { photo: 50, edges: 100 }, zoom = 1, adjusting = false, blinkOn = true;
 let pose = { x: 0, y: 0, s: 1, r: 0 };       // siirto kehyksen osuuksina, mittakaava, kierto
@@ -46,51 +46,64 @@ const LENSES = [
   ['tele', 'Tele', 'Teleobjektiivi', /^back telephoto camera$/i],
   ['front', 'Etu', 'Etukamera', /^front camera$/i],
 ];
+/* Jokainen käynnistys saa oman numeron. Jos kamera aukeaa vasta kun sovellus on jo piilossa tai
+   käynnistys on vanhentunut, se suljetaan saman tien eikä jää päälle taustalle. */
+let run = 0;
+class Stale extends Error {}
+const release = s => s?.getTracks().forEach(t => t.stop());
 function stopCamera() {
-  stream?.getTracks().forEach(t => t.stop());
+  run++;
+  release(stream);
   stream = null;
+  video.srcObject = null;
+}
+async function openStream(id, me) {
+  const s = await navigator.mediaDevices.getUserMedia({
+    audio: false,
+    video: { ...(id ? { deviceId: { exact: id } } : { facingMode: { ideal: 'environment' } }), ...WANT },
+  });
+  if (me !== run || document.hidden) { release(s); throw new Stale(); }
+  return s;
 }
 async function startCamera() {
-  if (starting) return;
-  starting = true;
-  $('error').hidden = true;
   stopCamera();
+  if (document.hidden) return;
+  const me = run;
+  $('error').hidden = true;
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('Kamera toimii vain https-osoitteessa.');
     try {
-      stream = await openStream(deviceId);
+      stream = await openStream(deviceId, me);
     } catch (e) {
       if (!deviceId || !['OverconstrainedError', 'NotFoundError'].includes(e.name)) throw e;
       deviceId = null;                       // muistettu linssi ei enää kelpaa
-      stream = await openStream(null);
+      stream = await openStream(null, me);
     }
     const better = await listLenses();
+    if (me !== run) return;
     if (better) {                            // linssien nimet selviävät vasta kameraluvan jälkeen
-      stopCamera();
+      release(stream);
+      stream = null;
       try {
-        stream = await openStream(better);
+        stream = await openStream(better, me);
         deviceId = better;
         remember();
-      } catch {                              // linssi ei aukea: jatketaan oletuskameralla
-        stream = await openStream(deviceId = null);
+      } catch (e) {                          // linssi ei aukea: jatketaan oletuskameralla
+        if (e instanceof Stale) throw e;
+        stream = await openStream(deviceId = null, me);
         $('lenses').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', false));
         lens = null;
       }
     }
     video.srcObject = stream;
-    await video.play().catch(() => {});
+    video.play().catch(() => {});
     navigator.wakeLock?.request('screen').catch(() => {});
   } catch (e) {
+    if (e instanceof Stale || me !== run) return;
     $('errorText').textContent = ERRORS[e.name] || 'Kamera ei käynnistynyt. ' + (e.message || '');
     $('error').hidden = false;
   }
-  starting = false;
-  if (document.hidden) stopCamera();
 }
-const openStream = id => navigator.mediaDevices.getUserMedia({
-  audio: false,
-  video: { ...(id ? { deviceId: { exact: id } } : { facingMode: { ideal: 'environment' } }), ...WANT },
-});
 /* Näyttää linssit ja palauttaa valitun linssin laitetunnuksen, jos käynnissä on jokin muu */
 async function listLenses() {
   const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
@@ -108,7 +121,7 @@ async function listLenses() {
       b.setAttribute('aria-label', name);
       b.setAttribute('aria-pressed', key === lens);
       b.onclick = () => {
-        if (key === lens || starting) return;
+        if (key === lens) return;
         lens = key; deviceId = cam.deviceId; zoom = 1;
         render(); remember(); startCamera();
       };
@@ -127,6 +140,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) stopCamera();
   else if (cameraWanted()) startCamera();   // iOS katkaisee kameran taustalla
 });
+addEventListener('pagehide', stopCamera);
 
 /* ---------- Vanha kuva ---------- */
 $('pick').onclick = $('change').onclick = () => $('file').click();
