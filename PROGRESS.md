@@ -2,16 +2,10 @@
 
 Päivitetty 31.12.2026.
 
-## Seuraava tehtävä: asetusvalikko ja manuaalinen päivitys
+## Seuraava tehtävä: version 1.1.0 julkaisu ja testaus iPhonella
 
-Malli: `Viggum/cookbook`, `src/pwa/update.ts` (Asetukset → Tarkista päivitys).
-
-- [ ] Asetukset hammasrattaan takana. Sijainti ei saa peittää linssinappeja, vihjettä eikä Palauta kohdalleen -painiketta.
-- [ ] Käytössä oleva versionumero näkyy. Versio on yhdessä paikassa, ja päivityksen tarkistus lukee sen samasta paikasta.
-- [ ] **Tarkista päivitys:** vertaa julkaistuun versioon välimuistin ohi (`cache: 'no-store'`) ja kertoo tuloksen, myös kun verkkoa ei ole.
-- [ ] **Asenna uusin versio uudelleen:** tarkistaa ensin verkon, poistaa vain `camera-overlay-`-välimuistit ja oman service workerin ja lataa sivun. Vanha kuva ja asetukset säilyvät.
-- [ ] Selaimen HTTP-välimuisti ei saa palauttaa vanhoja tiedostoja päivityksen jälkeen (GitHub Pages antaa tiedostoille säilytysajan).
-- [ ] Kamera sammuu, kun asetukset avataan, ja käynnistyy, kun ne suljetaan.
+- [ ] Julkaise `main`-haaraan (käyttäjän luvalla). Versiossa 1.0 ei ole asetusvalikkoa, joten ensimmäinen päivitys tulee vielä itsestään: sulje sovellus ja avaa se uudelleen, tarvittaessa noin 10 minuutin kuluttua.
+- [ ] Käy iPhonella läpi alla olevan listan testaamattomat kohdat.
 
 ## Testattu iPhonella (käyttäjä 30.12.2026, ensimmäinen versio)
 
@@ -20,6 +14,11 @@ Malli: `Viggum/cookbook`, `src/pwa/update.ts` (Asetukset → Tarkista päivitys)
 
 ## Toteutettu ja testattu tietokoneella, iPhonella testaamatta
 
+- [ ] Asetukset hammasrattaan takana (aloitus- ja kameranäkymän vasen yläkulma); hammasratas ei peitä linssinappeja, vihjettä eikä Palauta kohdalleen -painiketta
+- [ ] Tarkista päivitys: uusin versio käytössä, uusi versio saatavilla, ei verkkoa
+- [ ] Asenna uusin versio uudelleen: uusi versio tulee käyttöön, vanha kuva ja asetukset säilyvät, muiden sovellusten välimuistit ja service workerit säilyvät, ilman verkkoa mitään ei poisteta
+- [ ] Selaimen HTTP-välimuisti ei palauta vanhoja tiedostoja (testattu palvelimella, joka antaa 10 minuutin säilytysajan)
+- [ ] Kamera sammuu asetusten ajaksi, myös kesken käynnistyksen, ja käynnistyy, kun asetukset suljetaan
 - [ ] Linssinapit 0,5×, 1×, Tele ja Etu sekä linssin muistaminen; kuvan koko 1×- ja Tele-linssillä
 - [ ] Kamera sulkeutuu, kun sovellus suljetaan kesken kameran käynnistyksen
 

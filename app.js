@@ -1,4 +1,5 @@
 'use strict';
+const VERSION = '1.1.0';                      // ainoa paikka versiolle: myös päivityksen tarkistus lukee tämän rivin
 const $ = id => document.getElementById(id);
 const video = $('video'), frame = $('frame'), oldC = $('old'), edgeC = $('edges');
 const WANT = { width: { ideal: 4032 }, height: { ideal: 3024 } };
@@ -67,7 +68,7 @@ async function openStream(id, me) {
 }
 async function startCamera() {
   stopCamera();
-  if (document.hidden) return;
+  if (document.hidden || !cameraWanted()) return;
   const me = run;
   $('error').hidden = true;
   try {
@@ -135,7 +136,7 @@ async function listLenses() {
 }
 $('lens').onchange = e => { deviceId = e.target.value; remember(); startCamera(); };
 $('retry').onclick = () => { deviceId = null; startCamera(); };
-const cameraWanted = () => hasRef && $('start').hidden && $('review').hidden;
+const cameraWanted = () => hasRef && $('start').hidden && $('review').hidden && !$('settings').open;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) stopCamera();
   else if (cameraWanted()) startCamera();   // iOS katkaisee kameran taustalla
@@ -379,6 +380,53 @@ async function share(blob, name) {
 $('save').onclick = () => share(shot.photo, 'uusi');
 $('saveCmp').onclick = () => share(shot.compare, 'vertailu');
 $('back').onclick = () => { shot = null; openCamera(); };
+
+/* ---------- Asetukset ja päivitys ---------- */
+$('version').textContent = VERSION;
+document.querySelectorAll('.gear').forEach(b => b.onclick = () => {
+  $('updateStatus').textContent = '';
+  $('settings').showModal();
+  stopCamera();
+});
+$('closeSettings').onclick = () => $('settings').close();
+$('settings').onclose = () => { if (cameraWanted()) startCamera(); };
+
+async function fetchFresh(url, cache) {
+  const r = await fetch(url, { cache, signal: AbortSignal.timeout?.(15000) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r;
+}
+/* Julkaistu versio palvelimelta. Service worker ei vastaa no-store-pyyntöihin välimuistista. */
+async function publishedVersion() {
+  const found = /^const VERSION = '([^']+)';/m.exec(await (await fetchFresh('app.js', 'no-store')).text());
+  if (!found) throw new Error('Versionumeroa ei löytynyt');
+  return found[1];
+}
+async function updateTask(busy, failed, task) {
+  const buttons = [$('checkUpdate'), $('reinstall')];
+  buttons.forEach(b => b.disabled = true);
+  $('updateStatus').textContent = busy;
+  try { await task(); } catch { $('updateStatus').textContent = failed; }
+  buttons.forEach(b => b.disabled = false);
+}
+$('checkUpdate').onclick = () => updateTask('Tarkistetaan…', 'Päivitystä ei voitu tarkistaa. Tarkista verkkoyhteys.', async () => {
+  const published = await publishedVersion();
+  $('updateStatus').textContent = published === VERSION
+    ? 'Käytössä on uusin versio.'
+    : `Versio ${published} on saatavilla. Valitse Asenna uusin versio uudelleen.`;
+});
+$('reinstall').onclick = () => updateTask('Asennetaan…', 'Asennus ei onnistunut. Tarkista verkkoyhteys.', async () => {
+  // Kaikki haetaan ensin verkosta: ilman yhteyttä mitään ei poisteta, ja selaimen HTTP-välimuisti uusiutuu
+  const files = [...document.querySelectorAll('script[src], link[href]')].map(e => e.src || e.href);
+  await publishedVersion();
+  await Promise.all(['./', 'index.html', ...files].map(async f => (await fetchFresh(f, 'reload')).blob()));
+  const scope = new URL('./', location.href).href;
+  const reg = await navigator.serviceWorker?.getRegistration();
+  if (reg?.scope === scope) await reg.unregister();
+  const names = await caches.keys();
+  await Promise.all(names.filter(n => n.startsWith('camera-overlay-')).map(n => caches.delete(n)));
+  location.reload();
+});
 
 /* ---------- Käynnistys ---------- */
 (async () => {

@@ -20,7 +20,10 @@ main, #review { position: fixed; inset: 0; display: flex; flex-direction: column
 #flash { background: #fff; opacity: 0; pointer-events: none; }
 #flash.on { animation: flash .3s; }
 @keyframes flash { from { opacity: .9 } to { opacity: 0 } }
-#lens { position: absolute; top: 10px; left: 10px; max-width: 60%; background: rgb(18 19 20 / .75); font-size: 16px; }
+.gear { position: absolute; top: 10px; left: 10px; width: 44px; height: 44px; padding: 10px; border-radius: 50%; background: rgb(18 19 20 / .75); }
+.gear svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+#start .gear { top: calc(10px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); }
+#lens { position: absolute; top: 10px; left: 62px; max-width: calc(100% - 250px); background: rgb(18 19 20 / .75); font-size: 16px; }
 #lenses { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; padding: 4px; border-radius: 26px; background: rgb(18 19 20 / .6); }
 #lenses button { min-width: 48px; height: 44px; padding: 0 10px; border-radius: 22px; background: none; font-size: 15px; }
 #lenses [aria-pressed=true] { background: var(--ink); color: #121314; font-weight: 650; }
@@ -56,6 +59,14 @@ input[type=range]::-moz-range-thumb { width: 28px; height: 28px; border: 0; bord
 .sky{fill:var(--sky)}.sun{fill:var(--sun)}.far{fill:var(--far)}.near{fill:var(--near)}.wall{fill:var(--wall)}.shade{fill:var(--shade)}.roof{fill:var(--roof)}.glass{fill:var(--glass)}.path{fill:var(--path)}
 .near2 { fill: #75624a; stroke: #5f4c37; stroke-width: 5; }
 .tree { stroke: #6b4a30; stroke-width: 10; } .leaf { fill: #2f6e38; }
+
+/* Asetukset */
+#settings { width: min(420px, calc(100% - 32px)); max-height: calc(100% - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding: 0; border: 0; border-radius: 20px; background: var(--panel); color: var(--ink); overflow: auto; }
+#settings::backdrop { background: rgb(0 0 0 / .7); }
+#settingsBox { display: grid; gap: 12px; padding: 20px; }
+#settings h2, #settings p { margin: 0; }
+#settings h2 { font-size: 22px; }
+#updateStatus:empty { display: none; }
 
 /* Vertailu */
 #cmp > canvas { display: block; }

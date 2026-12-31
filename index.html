@@ -34,6 +34,7 @@
       <p id="errorText"></p>
       <button id="retry">Yritä uudelleen</button>
     </div>
+    <button class="gear" aria-label="Asetukset"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 5.5V2.5M12 21.5v-3M5.5 12h-3M21.5 12h-3M7.4 7.4 5.3 5.3M18.7 18.7l-2.1-2.1M7.4 16.6l-2.1 2.1M18.7 5.3l-2.1 2.1"/></svg></button>
   </div>
 
   <div id="panel">
@@ -88,6 +89,7 @@
     <p id="install" class="small" hidden>Asenna sovellukseksi Safarissa: Jaa-painike ja Lisää Koti-valikkoon.</p>
     <p class="small">Kuvat pysyvät puhelimessasi.</p>
   </div>
+  <button class="gear" aria-label="Asetukset"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 5.5V2.5M12 21.5v-3M5.5 12h-3M21.5 12h-3M7.4 7.4 5.3 5.3M18.7 18.7l-2.1-2.1M7.4 16.6l-2.1 2.1M18.7 5.3l-2.1 2.1"/></svg></button>
 </section>
 
 <section id="review" hidden>
@@ -99,6 +101,18 @@
     <div class="pair"><button id="saveCmp">Tallenna vertailu</button><button id="back">Hylkää</button></div>
   </div>
 </section>
+
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <div id="settingsBox">
+    <h2 id="settingsTitle">Asetukset</h2>
+    <p>Käytössä oleva versio: <strong id="version"></strong></p>
+    <p id="updateStatus" role="status"></p>
+    <button id="checkUpdate" class="primary">Tarkista päivitys</button>
+    <button id="reinstall">Asenna uusin versio uudelleen</button>
+    <p class="small">Vanha kuva ja asetukset säilyvät päivityksessä.</p>
+    <button id="closeSettings">Sulje</button>
+  </div>
+</dialog>
 
 <input id="file" type="file" accept="image/*" hidden>
 <script src="app.js"></script>
